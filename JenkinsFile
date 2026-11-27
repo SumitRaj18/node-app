@@ -19,9 +19,9 @@ pipeline {
   steps {
     withCredentials([sshUserPrivateKey(credentialsId: 'ec2-key', keyFileVariable: 'KEY')]) {
       bat '''
-        ssh -i "%KEY%" -o StrictHostKeyChecking=no ec2-user@<EC2_PUBLIC_IP> "mkdir -p ~/myapp"
-        scp -i "%KEY%" -o StrictHostKeyChecking=no -r package.json package-lock.json app.js ec2-user@<EC2_PUBLIC_IP>:~/myapp/
-        ssh -i "%KEY%" -o StrictHostKeyChecking=no ec2-user@<EC2_PUBLIC_IP> "cd ~/myapp && npm ci --omit=dev && (pm2 reload myapp || pm2 start app.js --name myapp) && pm2 save"
+        ssh -i "%KEY%" -o StrictHostKeyChecking=no %EC2_HOST% "mkdir -p ~/myapp" || exit /b 1
+        scp -i "%KEY%" -o StrictHostKeyChecking=no -r package.json package-lock.json app.js %EC2_HOST%:~/myapp/ || exit /b 1
+        ssh -i "%KEY%" -o StrictHostKeyChecking=no %EC2_HOST% "cd ~/myapp && npm ci --omit=dev && (pm2 reload myapp || pm2 start app.js --name myapp) && pm2 save" || exit /b 1
       '''
     }
   }
