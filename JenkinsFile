@@ -1,0 +1,39 @@
+pipeline {
+    agent any
+    tools {nodejs 'node24'}
+    environment{
+        EC2_HOST='ec2-user@ec2-15-252-73-103.ap-south-1.compute.amazonaws.com'
+        APP_DIR= '/home/ec2-user/myapp'
+    }
+    stages {
+        stage('Checkout') {
+      steps { checkout scm }
+    }
+        stage ('Install'){
+        steps {
+         echo('Installing packages')
+         sh 'npm i'
+        } }
+        stage ('Test') {
+        steps {
+            sh 'npm test'
+        } }
+        stage ('Deploy'){
+        steps {
+            sshagent(credentials: ['ec2-key']) {
+          sh '''
+            rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" \
+              --exclude node_modules --exclude .git --exclude .env \
+              ./ $EC2_HOST:$APP_DIR/
+
+            ssh -o StrictHostKeyChecking=no $EC2_HOST "
+              cd $APP_DIR &&
+              npm ci --omit=dev &&
+              (pm2 reload myapp || pm2 start app.js --name myapp) &&
+              pm2 save
+            "
+          '''
+        }
+        } }
+    }
+}
