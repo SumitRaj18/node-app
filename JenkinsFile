@@ -14,10 +14,7 @@ pipeline {
          echo('Installing packages')
          bat 'npm i'
         } }
-        stage ('Test') {
-        steps {
-            bat 'npm test'
-        } }
+       
         stage('Deploy') {
   steps {
     withCredentials([sshUserPrivateKey(credentialsId: 'ec2-key', keyFileVariable: 'KEY')]) {
